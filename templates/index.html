@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agent Builder</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #f4f7f6;
+      color: #333;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      min-height: 100vh;
+    }
+    .container {
+      display: flex;
+      width: 100%;
+      max-width: 1400px; /* Increased max-width */
+      margin: 20px auto;
+      background-color: #fff;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 250px; /* Adjusted width */
+      background-color: #2c3e50;
+      color: #ecf0f1;
+      padding: 20px 0; /* Adjusted padding */
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+    }
+    .main-content {
+      flex-grow: 1;
+      padding: 30px;
+      display: flex; /* Added flex to main-content */
+      flex-direction: column; /* Arrange children in column */
+    }
+    .main-content h1 {
+      color: #2c3e50;
+      margin-top: 0;
+      border-bottom: 2px solid #3498db;
+      padding-bottom: 10px;
+      margin-bottom: 30px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #eee;
+    }
+    .header .back-arrow {
+      font-size: 1.5em;
+      cursor: pointer;
+      color: #3498db;
+    }
+    .header h2 {
+      margin: 0;
+    }
+    .header .icons-container {
+      display: flex;
+      align-items: center;
+    }
+
+    .content-columns {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      flex-grow: 1; /* Allow content columns to grow */
+    }
+    .left-column {
+      flex: 2;
+      min-width: 400px;
+    }
+    .right-column {
+      flex: 1;
+      min-width: 300px;
+    }
+
+    .agent-config-section, .tools-section {
+      margin-bottom: 40px;
+      background-color: #fdfefe;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+    .agent-config-section h2, .tools-section h2 {
+      color: #34495e;
+      margin-top: 0;
+      margin-bottom: 20px;
+      font-size: 1.4em;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: #555;
+    }
+    .form-group input[type="text"],
+    .form-group textarea {
+      width: calc(100% - 20px);
+      padding: 12px 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1em;
+      box-sizing: border-box;
+    }
+    .form-group textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+    .save-button {
+      background-color: #3498db;
+      color: white;
+      padding: 15px 25px;
+      border: none;
+      border-radius: 5px;
+      font-size: 1.1em;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      float: right;
+    }
+    .save-button:hover {
+      background-color: #2980b9;
+    }
+
+    .tools-list .tool-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .tools-list .tool-item:last-child {
+      border-bottom: none;
+    }
+    .tools-list .tool-item span {
+      font-weight: bold;
+      color: #34495e;
+    }
+    .tools-list .tool-item .add-button {
+      background-color: #2ecc71;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 1.5em;
+      line-height: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    .tools-list .tool-item .add-button:hover {
+      background-color: #27ae60;
+    }
+
+    .chat-section {
+      display: none; /* Hidden by default */
+      flex-direction: column;
+      justify-content: space-between;
+      flex-grow: 1; /* Take full height of main-content */
+      padding: 20px; /* Add padding for chat content */
+      background-color: #fdfefe;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+    .chat-section textarea {
+      height: 100px;
+    }
+
+    .chat-sessions-container {
+      margin-top: 10px;
+      max-height: 300px; /* Adjust as needed */
+      overflow-y: auto;
+      border-top: 1px solid #34495e;
+      padding-top: 10px;
+    }
+
+    .chat-session-item {
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      font-size: 0.9em;
+      color: #bdc3c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-session-item:hover, .chat-session-item.active {
+      background-color: #34495e;
+      color: #ecf0f1;
+    }
+
+    .chat-input-container {
+      display: flex;
+      align-items: center;  
+      max-width: 100%;
+      margin: 0 auto;
+      border: 1px solid #ccc;
+      border-radius: 25px;
+      padding: 10px 20px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      background-color: #fff;
+      flex-wrap: wrap;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+      width: 100%; /* Make it full width within its container */
+      position: relative; /* Changed from fixed to relative */
+      bottom: auto; /* Remove fixed positioning */
+    }
+
+    .chat-input-container .help-message {
+      font-size: 1.5em;
+      color: #555;
+      margin-bottom: 30px;
+      text-align: center;
+      width: 100%; /* Make help message take full width */
+    }
+
+    .chat-input-container .chat-icon-left {
+      color: #7f8c8d;
+      font-size: 1.2em;
+      margin-right: 10px;
+    }
+
+    /* Sidebar Styles */
+    .sidebar {
+      width: 250px; /* Adjusted width */
+      background-color: #2c3e50;
+      color: #ecf0f1;
+      padding: 20px 0; /* Adjusted padding */
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      padding: 0 20px 20px;
+      border-bottom: 1px solid #34495e;
+      margin-bottom: 20px;
+    }
+
+    .sidebar-header .logo {
+      width: 30px;
+      height: 30px;
+      margin-right: 10px;
+    }
+
+    .sidebar-header .app-name {
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+
+    .menu {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      flex-grow: 1;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    .menu-item:hover, .menu-item.active {
+      background-color: #34495e;
+    }
+
+    .menu-item .menu-icon {
+      margin-right: 15px;
+      font-size: 1.1em;
+    }
+
+    .sidebar-footer {
+      padding: 20px;
+      border-top: 1px solid #34495e;
+      margin-top: 20px;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px 0;
+      font-size: 1em;
+      color: #ecf0f1;
+    }
+
+    .user-info #logged-in-username {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .logout-button {
+      background-color: #e74c3c;
+      color: white;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.9em;
+      transition: background-color 0.3s ease;
+    }
+
+    .logout-button:hover {
+      background-color: #c0392b;
+    }
+
+    .user-profile .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: #3498db;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+
+    .user-profile i {
+      margin-left: auto;
+      cursor: pointer;
+    }
+
+    .chat-input-container .select-agent-dropdown {
+      position: relative; /* Added for correct dropdown positioning */
+      display: flex;
+      align-items: center;
+      background-color: #e9ecef;
+      border-radius: 15px;
+      padding: 5px 10px;
+      margin-right: 10px;
+      cursor: pointer;
+      font-size: 0.9em;
+      color: #555;
+    }
+
+    .chat-input-container .select-agent-dropdown i {
+      margin-left: 5px;
+      font-size: 0.8em;
+    }
+
+    .chat-input-container textarea {
+      flex-grow: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 5px;
+      font-size: 1em;
+      height: auto; /* Allow textarea to grow */
+      min-height: 20px; /* Minimum height */
+      max-height: 100px; /* Maximum height before scroll */
+      overflow-y: auto; /* Enable scrolling if content exceeds max-height */
+      margin-top: 0; /* Remove margin-top */
+    }
+
+    .chat-input-container .send-icon {
+      color: #3498db;
+      font-size: 1.5em;
+      margin-left: 10px;
+      cursor: pointer;
+    }
+
+    /* Chat message styling */
+    #conversation {
+      flex-grow: 1;
+      width: 100%;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      justify-content: flex-end; /* Messages stick to bottom */
+    }
+
+    .message-container {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: 100%; /* Max width for messages */
+    }
+
+    .user-message-container {
+      align-self: flex-end;
+      flex-direction: row-reverse; /* User message on right */
+    }
+
+    .bot-message-container {
+      align-self: flex-start;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: #3498db;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    .message-content {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sender-name {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #555;
+    }
+
+    .message-bubble {
+      padding: 10px 15px;
+      border-radius: 15px;
+      max-width: 100%;
+      word-wrap: break-word;
+    }
+
+    .user-message-container .message-bubble {
+      background-color: #e1ffc7; /* Light green for user */
+      align-self: flex-end;
+    }
+
+    .bot-message-container .message-bubble {
+      background-color: #f1f0f0; /* Light gray for bot */
+      align-self: flex-start;
+    }
+
+    .timestamp {
+      font-size: 0.75em;
+      color: #999;
+      margin-top: 5px;
+    }
+
+    .user-message-container .timestamp {
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <img src="/assets/logo.png" alt="Logo" class="logo">
+        <span class="app-name">EduSynapse.AI</span>
+      </div>
+      <ul class="menu">
+        <li class="menu-item active" id="chat-menu-item">
+          <i class="fas fa-comment-dots menu-icon"></i>
+          <span>Chat</span>
+        </li>
+        <li class="menu-item" id="new-chat-button">
+          <i class="fas fa-plus-circle menu-icon"></i>
+          <span>New Chat</span>
+        </li>
+        <div class="chat-sessions-container" id="chat-sessions-container">
+          <!-- Chat sessions will be loaded here -->
+        </div>
+        <li class="menu-item" id="agents-menu-item" onclick="window.location.href='/agents-overview'">
+          <i class="fas fa-robot menu-icon"></i>
+          <span>Agents</span>
+        </li>
+        <li class="menu-item" id="login-menu-item" onclick="window.location.href='/login'">
+          <i class="fas fa-sign-in-alt menu-icon"></i>
+          <span>Login</span>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <span id="logged-in-username"></span>
+          <button id="logout-button" class="logout-button">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="header">
+        <div class="back-arrow" style="display: none;"><i class="fas fa-arrow-left"></i></div>
+        <h2 id="main-title" contenteditable="false">Agent Builder</h2>
+        <i id="edit-chat-title-icon" class="fas fa-edit" style="display: none; margin-left: 10px; cursor: pointer;"></i>
+        <i id="save-chat-title-icon" class="fas fa-save" style="display: none; margin-left: 10px; cursor: pointer;"></i>
+        <div class="icons-container">
+          <!-- Chat icon removed, replaced by sidebar navigation -->
+        </div>
+      </div>
+
+      <!-- Content for Agent Builder and Tools -->
+      <div class="content-columns" id="agent-tools-content">
+        <div class="left-column">
+          <div class="agent-config-section" id="agent-creation-section">
+            <button class="back-button" onclick="window.location.href='/agents-overview'">
+              <i class="fas fa-arrow-left"></i> Back
+            </button>
+            <h2>Agent Configuration</h2>
+            <div class="form-group">
+              <label for="agent-name">Agent Name</label>
+              <input type="text" id="agent-name" placeholder="My Custom Agent" value="Untitled Agent" />
+            </div>
+            <div class="form-group">
+              <label for="personality">Personality</label>
+              <textarea id="personality" name="personality" rows="4" required onclick="openPersonalityEditor()"
+                readonly style="background:#f9f9f9; cursor:pointer;">You are a helpful assistant.</textarea>
+            </div>
+            <div class="form-group">
+              <label for="agent-type">Agent Type</label>
+              <input type="text" id="agent-type" placeholder="Agent v2" />
+            </div>
+            <div class="form-group">
+              <label for="ai-model">AI Model</label>
+              <select id="ai-model">
+                <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+                <option value="gemma-7b-it">Gemma 7b IT</option>
+                <option value="llama3-70b-8192">Llama3 70b 8192</option>
+                <option value="llama3-8b-8192">Llama3 8b 8192</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="knowledge-base">Knowledge Base</label>
+              <textarea id="knowledge-base" placeholder="All resources included"></textarea>
+            </div>
+            <button class="save-button" id="save-agent-button">Save Agent</button>
+            <div id="save-message" style="color: green; margin-top: 10px; text-align: right;"></div>
+          </div>
+        </div>
+
+        <div class="right-column">
+          <!-- Personality Editor Panel (moved to right column) -->
+          <div id="personality-editor-panel" class="agent-config-section" style="display:none;">
+            <h2>Edit Personality Prompt</h2>
+            <textarea id="personality-editor-textarea" rows="8"></textarea>
+            <button type="button" onclick="savePersonality()">Save</button>
+            <button type="button" onclick="closePersonalityEditor()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-page Chat Section -->
+      <div class="chat-section" id="full-page-chat-section">
+        <div id="conversation">
+          <!-- Chat messages will be appended here -->
+        </div>
+        <div class="chat-input-container">
+          <p class="help-message">What can I help you with?</p>
+          <div class="select-agent-dropdown" id="agent-dropdown">
+            <span id="selected-agent-name">Default Agent</span>
+            <i class="fas fa-chevron-down"></i>
+            <div class="dropdown-content" id="agent-dropdown-content">
+              <!-- Agent options will be populated here -->
+            </div>
+          </div>
+          <i class="fas fa-database chat-icon-left"></i>
+          <i class="fas fa-paperclip chat-icon-left"></i>
+          <textarea id="input-text" placeholder="Type your message here..."></textarea>
+          <i class="fas fa-arrow-up send-icon"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #f9f9f9;
+      min-width: 160px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+      border-radius: 5px;
+      bottom: 100%; /* Position above the dropdown button */
+      left: 0;
+    }
+
+    .dropdown-content span {
+      color: black;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+      cursor: pointer;
+    }
+
+    .dropdown-content span:hover {
+      background-color: #f1f1f1;
+    }
+
+    .select-agent-dropdown.active .dropdown-content {
+      display: block;
+    }
+  </style>
+
+  <script>
+    
+    function openPersonalityEditor() {
+      const mainTextarea = document.getElementById('personality');
+      const editorPanel = document.getElementById('personality-editor-panel');
+      const editorTextarea = document.getElementById('personality-editor-textarea');
+      editorTextarea.value = mainTextarea.value;
+      editorPanel.style.display = 'block'; // Changed to block for static display
+    }
+
+    function savePersonality() {
+      const mainTextarea = document.getElementById('personality');
+      const editorTextarea = document.getElementById('personality-editor-textarea');
+      mainTextarea.value = editorTextarea.value;
+      closePersonalityEditor();
+    }
+
+    function closePersonalityEditor() {
+      document.getElementById('personality-editor-panel').style.display = 'none';
+    }
+
+    const agentToolsContent = document.getElementById('agent-tools-content');
+    const fullPageChatSection = document.getElementById('full-page-chat-section');
+    const agentCreationSection = document.getElementById('agent-creation-section');
+    const personalityTextarea = document.getElementById('personality'); // Original personality textarea
+    const chatMenuItem = document.getElementById('chat-menu-item');
+    const agentsMenuItem = document.getElementById('agents-menu-item');
+    const mainTitle = document.getElementById('main-title');
+    const editChatTitleIcon = document.getElementById('edit-chat-title-icon');
+    const saveChatTitleIcon = document.getElementById('save-chat-title-icon');
+    const newChatButton = document.getElementById('new-chat-button');
+    const chatSessionsContainer = document.getElementById('chat-sessions-container');
+
+    let currentChatId = null; // To store the ID of the current chat session
+    let loggedInUser = localStorage.getItem('loggedInUser'); // Retrieve username
+
+    // Redirect to login if not logged in
+    if (!loggedInUser) {
+        window.location.href = '/login';
+    } else {
+        // Hide login menu item if user is logged in
+        document.getElementById('login-menu-item').style.display = 'none';
+    }
+
+    // Initially show Agent Creation and hide Chat
+    agentToolsContent.style.display = 'flex'; // Show agent and tools
+    fullPageChatSection.style.display = 'none'; // Hide full page chat
+
+    const setActiveMenuItem = (activeItem) => {
+      document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      activeItem.classList.add('active');
+    };
+
+    chatMenuItem.addEventListener('click', () => {
+      agentToolsContent.style.display = 'none'; // Hide agent and tools
+      fullPageChatSection.style.display = 'flex'; // Show full page chat
+      mainTitle.textContent = 'All Chats';
+      mainTitle.contentEditable = false;
+      editChatTitleIcon.style.display = 'none';
+      saveChatTitleIcon.style.display = 'none';
+      setActiveMenuItem(chatMenuItem);
+      fetchChatSessions(); // Fetch and display chat sessions
+    });
+
+    newChatButton.addEventListener('click', async () => {
+      try {
+        const response = await fetch('/chat/new', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: loggedInUser }) // Pass username
+        });
+        const data = await response.json();
+        if (response.ok) {
+          currentChatId = data.chat_id;
+          conversation.innerHTML = ''; // Clear current chat
+          mainTitle.textContent = 'New Chat';
+          mainTitle.contentEditable = true; // Make title editable for new chat
+          editChatTitleIcon.style.display = 'none'; // Hide edit icon initially
+          saveChatTitleIcon.style.display = 'block'; // Show save icon for new chat
+          fetchChatSessions(); // Refresh sessions list
+          setActiveMenuItem(chatMenuItem); // Keep chat menu item active
+          agentToolsContent.style.display = 'none';
+          fullPageChatSection.style.display = 'flex';
+        } else {
+          console.error('Error creating new chat:', data.message);
+        }
+      } catch (error) {
+        console.error('Error creating new chat:', error);
+      }
+    });
+
+    const conversation = document.getElementById('conversation');
+    const inputTextarea = document.getElementById('input-text');
+    const sendIcon = document.querySelector('.send-icon');
+    const saveAgentButton = document.getElementById('save-agent-button');
+    const agentNameInput = document.getElementById('agent-name');
+    const saveMessageDiv = document.getElementById('save-message');
+    const agentDropdown = document.getElementById('agent-dropdown');
+    const agentDropdownContent = document.getElementById('agent-dropdown-content');
+    const selectedAgentNameSpan = document.getElementById('selected-agent-name');
+    const aiModelSelect = document.getElementById('ai-model');
+
+    let currentSelectedAgent = "Default Agent"; // Initialize with default
+    let editingAgentId = null; // To store the ID of the agent being edited
+    let editingAgentName = null; // To store the name of the agent being edited
+
+    // Function to parse URL query parameters
+    const getQueryParams = () => {
+      const params = {};
+      window.location.search.substring(1).split('&').forEach(param => {
+        const parts = param.split('=');
+        if (parts[0]) {
+          params[decodeURIComponent(parts[0])] = decodeURIComponent(parts[1] || '');
+        }
+      });
+      return params;
+    };
+
+    // Pre-fill form if editing an agent
+    const queryParams = getQueryParams();
+    if (queryParams.agent_id) {
+      editingAgentId = parseInt(queryParams.agent_id);
+      editingAgentName = queryParams.agent_name; // Keep name for display
+      agentNameInput.value = queryParams.agent_name;
+      personalityTextarea.value = queryParams.personality || '';
+      if (queryParams.model_name && aiModelSelect.querySelector(`option[value="${queryParams.model_name}"]`)) {
+        aiModelSelect.value = queryParams.model_name;
+      }
+      mainTitle.textContent = `Edit Agent: ${editingAgentName} (#${editingAgentId})`;
+      // Show the back arrow
+      document.querySelector('.back-arrow').style.display = 'block';
+    } else {
+      mainTitle.textContent = 'Agent Builder';
+      document.querySelector('.back-arrow').style.display = 'none';
+    }
+
+    const appendMessage = (sender, message, isUser = false) => {
+      const messageContainer = document.createElement('div');
+      messageContainer.classList.add('message-container');
+      if (isUser) {
+        messageContainer.classList.add('user-message-container');
+      } else {
+        messageContainer.classList.add('bot-message-container');
+      }
+
+      const avatar = document.createElement('div');
+      avatar.classList.add('avatar');
+      if (isUser) {
+        avatar.textContent = 'U'; // Placeholder for user initial
+      } else {
+        const img = document.createElement('img');
+        img.src = '/assets/agent-icon.png'; // Agent icon
+        img.alt = 'Agent';
+        avatar.appendChild(img);
+      }
+      messageContainer.appendChild(avatar);
+
+      const messageContent = document.createElement('div');
+      messageContent.classList.add('message-content');
+
+      const senderName = document.createElement('div');
+      senderName.classList.add('sender-name');
+      senderName.textContent = sender;
+      messageContent.appendChild(senderName);
+
+      const messageBubble = document.createElement('div');
+      messageBubble.classList.add('message-bubble');
+      messageBubble.innerHTML = marked.parse(message); // Use marked.js to parse Markdown
+      messageContent.appendChild(messageBubble);
+
+      messageContainer.appendChild(messageContent);
+
+      const timestamp = document.createElement('div');
+      timestamp.classList.add('timestamp');
+      const now = new Date();
+      timestamp.textContent = `Today ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')} ${now.getHours() >= 12 ? 'PM' : 'AM'}`;
+      messageContent.appendChild(timestamp);
+
+      conversation.appendChild(messageContainer);
+      conversation.scrollTop = conversation.scrollHeight; // Scroll to bottom
+    };
+
+    const showSaveMessage = (message, isError = false) => {
+      saveMessageDiv.textContent = message;
+      saveMessageDiv.style.color = isError ? 'red' : 'green';
+      setTimeout(() => {
+        saveMessageDiv.textContent = '';
+      }, 3000); // Clear message after 3 seconds
+    };
+
+    const fetchAgents = async () => {
+      try {
+        const response = await fetch('/agents');
+        const data = await response.json();
+        agentDropdownContent.innerHTML = ''; // Clear existing options
+        data.agents.forEach(agent => {
+          const option = document.createElement('span');
+          option.textContent = agent.name;
+          option.setAttribute('data-agent-id', agent.agent_id); // Store agent ID
+          option.addEventListener('click', (event) => {
+            event.stopPropagation(); // Prevent the click from bubbling up to the dropdown toggle
+            selectAgent(agent.name, agent.agent_id); // Pass both name and ID
+          });
+          agentDropdownContent.appendChild(option);
+        });
+        selectedAgentNameSpan.textContent = data.current_agent;
+        currentSelectedAgent = data.current_agent;
+      } catch (error) {
+        console.error('Error fetching agents:', error);
+      }
+    };
+
+    const selectAgent = async (agentName, agentId) => {
+      try {
+        const response = await fetch('/agents/select', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ agent_name: agentName }) // Still using agent_name for selection
+        });
+        const data = await response.json();
+        if (response.ok) {
+          selectedAgentNameSpan.textContent = data.current_agent;
+          currentSelectedAgent = data.current_agent;
+          agentDropdown.classList.remove('active'); // Close dropdown
+
+          // Fetch the selected agent's details to update the AI model dropdown using agentId
+          const agentDetailsResponse = await fetch(`/agents/${agentId}`); // Use agentId here
+          const agentDetails = await agentDetailsResponse.json();
+          if (agentDetailsResponse.ok && agentDetails.model_name) {
+            aiModelSelect.value = agentDetails.model_name;
+          } else {
+            // Fallback to default or first available model if not found
+            aiModelSelect.value = "gemini-2.0-flash"; // Ensure this value exists in your select options
+          }
+
+        } else {
+          console.error('Error selecting agent:', data.message);
+        }
+      } catch (error) {
+        console.error('Error selecting agent:', error);
+      }
+    };
+
+      const saveAgent = async () => {
+        const agentName = agentNameInput.value;
+        const personality = personalityTextarea.value;
+        const selectedModel = aiModelSelect.value; // Get the selected model
+
+        if (!agentName || !personality) {
+          showSaveMessage('Agent name and personality are required.', true);
+          return;
+        }
+
+        try {
+          const method = editingAgentId ? 'PUT' : 'POST';
+          const url = editingAgentId ? `/agents/${editingAgentId}` : '/agents';
+
+          const bodyData = {
+            agent_name: agentName,
+            personality: personality,
+            model_name: selectedModel // Include the selected model
+          };
+          if (editingAgentId) {
+            bodyData.agent_id = editingAgentId; // Include agent_id for PUT requests
+          }
+
+          const response = await fetch(url, {
+            method: method,
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(bodyData)
+          });
+        const data = await response.json();
+        if (response.ok) {
+          showSaveMessage(data.message);
+          fetchAgents(); // Refresh agent list
+          selectedAgentNameSpan.textContent = data.current_agent; // Update selected agent
+          currentSelectedAgent = data.current_agent;
+        } else {
+          showSaveMessage('Error saving agent.', true);
+        }
+      } catch (error) {
+        console.error('Error saving agent:', error);
+        showSaveMessage('Error saving agent.', true);
+      }
+    };
+
+    const sendMessage = async () => {
+      const textToSend = inputTextarea.value;
+      if (!textToSend) {
+        appendMessage('Bot', 'Please enter some text.');
+        return;
+      }
+
+      appendMessage('User', textToSend, true); // Display user message
+      inputTextarea.value = '';
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            text: textToSend,
+            model_name: aiModelSelect.value,
+            chat_id: currentChatId, // Include current chat ID
+            username: loggedInUser // Pass username
+          })
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+          appendMessage('Agent', data.response || 'Error: No response.');
+          if (data.chat_id && currentChatId === null) {
+            currentChatId = data.chat_id; // Set chat_id for new conversations
+            fetchChatSessions(); // Refresh sessions to show new chat
+          }
+        } else {
+          console.error('Error:', data.message);
+          appendMessage('Bot', `Error: ${data.message}`);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        appendMessage('Bot', 'An error occurred. Please try again.'); // More specific error message
+      }
+    };
+
+    const fetchChatSessions = async () => {
+      try {
+        const response = await fetch(`/chat/sessions?username=${loggedInUser}`); // Pass username as query param
+        const data = await response.json();
+        chatSessionsContainer.innerHTML = ''; // Clear existing sessions
+        data.sessions.forEach(session => {
+          const sessionItem = document.createElement('li');
+          sessionItem.classList.add('chat-session-item');
+          sessionItem.setAttribute('data-chat-id', session.chat_id);
+
+          const sessionTitleSpan = document.createElement('span');
+          sessionTitleSpan.textContent = session.title;
+          sessionTitleSpan.addEventListener('click', () => loadChatHistory(session.chat_id, session.title));
+          sessionItem.appendChild(sessionTitleSpan);
+
+          const deleteIcon = document.createElement('i');
+          deleteIcon.classList.add('fas', 'fa-trash-alt');
+          deleteIcon.style.marginLeft = 'auto';
+          deleteIcon.style.cursor = 'pointer';
+          deleteIcon.style.color = '#e74c3c';
+          deleteIcon.title = 'Delete Chat';
+          deleteIcon.addEventListener('click', (event) => {
+            event.stopPropagation(); // Prevent loading chat history when clicking delete
+            deleteChatSession(session.chat_id, session.title);
+          });
+          sessionItem.appendChild(deleteIcon);
+
+          chatSessionsContainer.appendChild(sessionItem);
+        });
+      } catch (error) {
+        console.error('Error fetching chat sessions:', error);
+      }
+    };
+
+    const loadChatHistory = async (chatId, title) => {
+      try {
+        const response = await fetch(`/chat/history/${chatId}?username=${loggedInUser}`); // Pass username as query param
+        const data = await response.json();
+        if (response.ok) {
+          conversation.innerHTML = ''; // Clear current messages
+          data.chat_history.forEach(message => {
+            appendMessage(message.sender === 'user' ? 'User' : 'Agent', message.text, message.sender === 'user');
+          });
+          currentChatId = chatId;
+          mainTitle.textContent = title; // Update main title with chat title
+          mainTitle.contentEditable = false; // Make title non-editable when loading history
+          editChatTitleIcon.style.display = 'block'; // Show edit icon
+          saveChatTitleIcon.style.display = 'none'; // Hide save icon
+          // Highlight the active chat session in the sidebar
+          document.querySelectorAll('.chat-session-item').forEach(item => {
+            item.classList.remove('active');
+            if (parseInt(item.getAttribute('data-chat-id')) === chatId) {
+              item.classList.add('active');
+            }
+          });
+        } else {
+          console.error('Error loading chat history:', data.message);
+        }
+      } catch (error) {
+        console.error('Error loading chat history:', error);
+      }
+    };
+
+    saveAgentButton.addEventListener('click', saveAgent);
+    sendIcon.addEventListener('click', sendMessage);
+
+    inputTextarea.addEventListener('keypress', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+
+    agentDropdown.addEventListener('click', (event) => {
+      event.stopPropagation(); // Prevent click from closing immediately
+      agentDropdown.classList.toggle('active');
+    });
+
+    // Close the dropdown if the user clicks outside of it
+    window.addEventListener('click', (event) => {
+      if (!agentDropdown.contains(event.target)) { // Check if the click is outside the dropdown
+        if (agentDropdown.classList.contains('active')) {
+          agentDropdown.classList.remove('active');
+        }
+      }
+    });
+
+    // Initial fetch of agents and chat sessions when the page loads
+    fetchAgents();
+    if (loggedInUser) { // Only fetch chat sessions if user is logged in
+        fetchChatSessions();
+        document.getElementById('logged-in-username').textContent = `Logged in as: ${loggedInUser}`;
+    }
+
+    editChatTitleIcon.addEventListener('click', () => {
+        mainTitle.contentEditable = true;
+        mainTitle.focus();
+        editChatTitleIcon.style.display = 'none';
+        saveChatTitleIcon.style.display = 'block';
+    });
+
+    saveChatTitleIcon.addEventListener('click', async () => {
+        const newTitle = mainTitle.textContent;
+        if (currentChatId && loggedInUser) {
+            try {
+                const response = await fetch(`/chat/update_title/${currentChatId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username: loggedInUser, title: newTitle })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    console.log('Chat title updated:', data.message);
+                    mainTitle.contentEditable = false;
+                    editChatTitleIcon.style.display = 'block';
+                    saveChatTitleIcon.style.display = 'none';
+                    fetchChatSessions(); // Refresh sidebar to show updated title
+                } else {
+                    console.error('Error updating chat title:', data.message);
+                    alert('Failed to update chat title: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error updating chat title:', error);
+                alert('An error occurred while updating chat title.');
+            }
+        }
+    });
+
+    mainTitle.addEventListener('keypress', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            saveChatTitleIcon.click(); // Trigger save when Enter is pressed
+        }
+    });
+
+    document.getElementById('logout-button').addEventListener('click', () => {
+        localStorage.removeItem('loggedInUser');
+        window.location.href = '/login';
+    });
+
+    const deleteChatSession = async (chatId, title) => {
+        if (confirm(`Are you sure you want to delete the chat "${title}"?`)) {
+            try {
+                const response = await fetch(`/chat/${chatId}?username=${loggedInUser}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    console.log('Chat deleted:', data.message);
+                    fetchChatSessions(); // Refresh chat sessions list
+
+                    if (currentChatId === chatId) {
+                        conversation.innerHTML = ''; // Clear chat area if current chat was deleted
+                        mainTitle.textContent = 'All Chats';
+                        currentChatId = null;
+                    }
+                } else {
+                    console.error('Error deleting chat:', data.message);
+                    alert('Failed to delete chat: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error deleting chat:', error);
+                alert('An error occurred while deleting chat.');
+            }
+        }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</body>
+</html>

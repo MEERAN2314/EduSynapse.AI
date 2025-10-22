@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agents</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* Ensure chat sessions and new chat button are visible */
+    .chat-sessions-container {
+      margin-top: 10px;
+      max-height: 300px; /* Adjust as needed */
+      overflow-y: auto;
+      border-top: 1px solid #34495e;
+      padding-top: 10px;
+    }
+
+    .chat-session-item {
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      font-size: 0.9em;
+      color: #bdc3c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-session-item:hover, .chat-session-item.active {
+      background-color: #34495e;
+      color: #ecf0f1;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #f4f7f6;
+      color: #333;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      min-height: 100vh;
+    }
+    .container {
+      display: flex;
+      width: 100%;
+      max-width: 1400px;
+      margin: 20px auto;
+      background-color: #fff;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 250px;
+      background-color: #2c3e50;
+      color: #ecf0f1;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+    }
+    .main-content {
+      flex-grow: 1;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+    }
+    .main-content h1 {
+      color: #2c3e50;
+      margin-top: 0;
+      border-bottom: 2px solid #3498db;
+      padding-bottom: 10px;
+      margin-bottom: 30px;
+    }
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      padding: 0 20px 20px;
+      border-bottom: 1px solid #34495e;
+      margin-bottom: 20px;
+    }
+    .sidebar-header .logo {
+      width: 30px;
+      height: 30px;
+      margin-right: 10px;
+    }
+    .sidebar-header .app-name {
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+    .menu {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      flex-grow: 1;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    .menu-item:hover, .menu-item.active {
+      background-color: #34495e;
+    }
+    .menu-item .menu-icon {
+      margin-right: 15px;
+      font-size: 1.1em;
+    }
+    .sidebar-footer {
+      padding: 20px;
+      border-top: 1px solid #34495e;
+      margin-top: 20px;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px 0;
+      font-size: 1em;
+      color: #ecf0f1;
+    }
+
+    .user-info #logged-in-username {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .logout-button {
+      background-color: #e74c3c;
+      color: white;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.9em;
+      transition: background-color 0.3s ease;
+    }
+
+    .logout-button:hover {
+      background-color: #c0392b;
+    }
+
+    /* Agent Cards Specific Styles */
+    .agent-section {
+      margin-bottom: 40px;
+    }
+    .agent-section h2 {
+      color: #34495e;
+      margin-bottom: 20px;
+      font-size: 1.4em;
+    }
+    .agent-cards-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .agent-card {
+      background-color: #fdfefe;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      padding: 20px;
+      width: calc(33% - 20px); /* Three cards per row with gap */
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 180px; /* Ensure consistent height */
+      position: relative;
+    }
+    .agent-card.create-new {
+      border: 2px dashed #ccc;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #666;
+      transition: border-color 0.3s ease, color 0.3s ease;
+    }
+    .agent-card.create-new:hover {
+      border-color: #3498db;
+      color: #3498db;
+    }
+    .agent-card.create-new .plus-icon {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+    .agent-card.create-new .card-title {
+      font-size: 1.1em;
+      font-weight: bold;
+    }
+    .agent-card .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .agent-card .card-title {
+      font-weight: bold;
+      font-size: 1.1em;
+      color: #34495e;
+    }
+    .agent-card .card-menu-icon {
+      cursor: pointer;
+      color: #7f8c8d;
+      position: relative; /* For dropdown positioning */
+      z-index: 1; /* Ensure icon is clickable */
+    }
+    .agent-menu-dropdown {
+      position: absolute;
+      top: 30px; /* Adjust as needed to position below the icon */
+      right: 10px;
+      background-color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      border-radius: 5px;
+      min-width: 120px;
+      z-index: 10; /* Ensure dropdown is above other content */
+    }
+    .agent-menu-dropdown span {
+      display: block;
+      padding: 8px 12px;
+      cursor: pointer;
+      color: #333;
+    }
+    .agent-menu-dropdown span:hover {
+      background-color: #f0f0f0;
+    }
+    .agent-card .card-icons {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+      color: #7f8c8d;
+      font-size: 0.9em;
+    }
+    .agent-card .card-icons span {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .agent-card .card-description {
+      font-size: 0.9em;
+      color: #555;
+      flex-grow: 1; /* Allow description to take available space */
+    }
+    .agent-card .default-badge {
+      background-color: #3498db;
+      color: white;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.75em;
+      font-weight: bold;
+      position: absolute;
+      top: 15px;
+      left: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <img src="/assets/logo.png" alt="Logo" class="logo">
+        <span class="app-name">EduSynapse.AI</span>
+      </div>
+      <ul class="menu">
+        <li class="menu-item" id="chat-menu-item">
+          <i class="fas fa-comment-dots menu-icon"></i>
+          <span>Chat</span>
+        </li>
+        <li class="menu-item" id="new-chat-button">
+          <i class="fas fa-plus-circle menu-icon"></i>
+          <span>New Chat</span>
+        </li>
+        <div class="chat-sessions-container" id="chat-sessions-container">
+          <!-- Chat sessions will be loaded here -->
+        </div>
+        <li class="menu-item active" id="agents-menu-item">
+          <i class="fas fa-robot menu-icon"></i>
+          <span>Agents</span>
+        </li>
+        <li class="menu-item" id="login-menu-item" onclick="window.location.href='/login'">
+          <i class="fas fa-sign-in-alt menu-icon"></i>
+          <span>Login</span>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <span id="logged-in-username"></span>
+          <button id="logout-button" class="logout-button">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <h1>Agents</h1>
+
+      <div class="agent-section">
+        <h2>Custom Agent Settings</h2>
+        <div class="agent-cards-container">
+          <div class="agent-card create-new" onclick="window.location.href='/'">
+            <i class="fas fa-plus plus-icon"></i>
+            <div class="card-title">Create Custom Settings</div>
+            <div class="card-description">Create your custom agent settings</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sidebar navigation logic (replicated from index.html for now)
+    const chatMenuItem = document.getElementById('chat-menu-item');
+    const agentsMenuItem = document.getElementById('agents-menu-item');
+
+    const setActiveMenuItem = (activeItem) => {
+      document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      activeItem.classList.add('active');
+    };
+
+    chatMenuItem.addEventListener('click', () => {
+      window.location.href = '/'; // Assuming '/' is the chat page
+    });
+
+    agentsMenuItem.addEventListener('click', () => {
+      window.location.href = '/agents-overview'; // Navigate to the new agents overview page
+    });
+
+    // Set initial active state for agents menu item
+    setActiveMenuItem(agentsMenuItem);
+
+    let loggedInUser = localStorage.getItem('loggedInUser'); // Retrieve username
+
+    // Redirect to login if not logged in
+    if (!loggedInUser) {
+        window.location.href = '/login';
+    } else {
+        // Hide login menu item if user is logged in
+        document.getElementById('login-menu-item').style.display = 'none';
+        document.getElementById('logged-in-username').textContent = `Logged in as: ${loggedInUser}`;
+    }
+
+    document.getElementById('logout-button').addEventListener('click', () => {
+        localStorage.removeItem('loggedInUser');
+        window.location.href = '/login';
+    });
+
+    const agentCardsContainer = document.querySelector('.agent-cards-container');
+    const newChatButton = document.getElementById('new-chat-button');
+    const chatSessionsContainer = document.getElementById('chat-sessions-container');
+    let currentChatId = null; // To store the ID of the current chat session
+
+    const fetchAndDisplayAgents = async () => {
+      try {
+        const response = await fetch('/agents');
+        const data = await response.json();
+        console.log('Fetched agents data:', data); // Log the fetched data
+        
+        // Clear existing dynamic agent cards (keep "Create Custom Settings" card)
+        const existingAgentCards = agentCardsContainer.querySelectorAll('.agent-card:not(.create-new)');
+        existingAgentCards.forEach(card => card.remove());
+
+        data.agents.forEach(agent => {
+          const agentCard = document.createElement('div');
+          agentCard.classList.add('agent-card');
+          agentCard.setAttribute('data-agent-id', agent.agent_id); // Store agent ID
+          agentCard.setAttribute('data-agent-name', agent.name); // Store agent name
+          agentCard.setAttribute('data-agent-personality', agent.personality); // Store personality
+          agentCard.setAttribute('data-agent-model', agent.model_name); // Store model
+          agentCard.onclick = () => editAgent(agent.agent_id, agent.name, agent.personality, agent.model_name); // Make card clickable
+          const isDefault = agent.name === data.current_agent;
+          agentCard.innerHTML = `
+            ${isDefault ? '<div class="default-badge">Default</div>' : ''}
+            <div class="card-header">
+              <div class="card-title">${agent.name} (#${agent.agent_id})</div>
+              <i class="fas fa-ellipsis-h card-menu-icon" onclick="event.stopPropagation(); toggleAgentMenu(this);"></i>
+              <div class="agent-menu-dropdown" style="display: none;">
+                <span onclick="event.stopPropagation(); deleteAgent(${agent.agent_id}, '${agent.name}');">Delete</span>
+              </div>
+            </div>
+            <div class="card-description">${agent.personality}</div>
+            <div class="card-icons">
+              <span><i class="fas fa-database"></i></span>
+              <span><i class="fas fa-robot"></i> ${agent.model_name}</span>
+            </div>
+          `;
+          agentCardsContainer.appendChild(agentCard);
+        });
+      } catch (error) {
+        console.error('Error fetching and displaying agents:', error);
+      }
+    };
+
+    const editAgent = (agent_id, name, personality, model_name) => {
+      // Navigate to the agent creation page with agent details as query parameters
+      window.location.href = `/agent-configuration?agent_id=${encodeURIComponent(agent_id)}&agent_name=${encodeURIComponent(name)}&personality=${encodeURIComponent(personality)}&model_name=${encodeURIComponent(model_name)}`;
+    };
+
+    const toggleAgentMenu = (iconElement) => {
+      const dropdown = iconElement.nextElementSibling;
+      // Close all other open dropdowns
+      document.querySelectorAll('.agent-menu-dropdown').forEach(menu => {
+        if (menu !== dropdown) {
+          menu.style.display = 'none';
+        }
+      });
+      dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    };
+
+    // Close dropdown if clicked outside
+    window.addEventListener('click', (event) => {
+      document.querySelectorAll('.agent-menu-dropdown').forEach(dropdown => {
+        if (dropdown.style.display === 'block' && !dropdown.contains(event.target) && !event.target.classList.contains('card-menu-icon')) {
+          dropdown.style.display = 'none';
+        }
+      });
+    });
+
+    const deleteAgent = async (agentId, agentName) => {
+      if (confirm(`Are you sure you want to delete agent "${agentName}"?`)) {
+        try {
+          const response = await fetch(`/agents/${agentId}`, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          });
+          const data = await response.json();
+          if (response.ok) {
+            console.log('Agent deleted:', data.message);
+            fetchAndDisplayAgents(); // Refresh the list of agents
+          } else {
+            console.error('Error deleting agent:', data.message);
+            alert('Failed to delete agent: ' + data.message);
+          }
+        } catch (error) {
+          console.error('Error deleting agent:', error);
+          alert('An error occurred while deleting the agent.');
+        }
+      }
+    };
+
+    const fetchChatSessions = async () => {
+      try {
+        const response = await fetch(`/chat/sessions?username=${loggedInUser}`); // Pass username as query param
+        const data = await response.json();
+        chatSessionsContainer.innerHTML = ''; // Clear existing sessions
+        data.sessions.forEach(session => {
+          const sessionItem = document.createElement('li');
+          sessionItem.classList.add('chat-session-item');
+          sessionItem.setAttribute('data-chat-id', session.chat_id);
+
+          const sessionTitleSpan = document.createElement('span');
+          sessionTitleSpan.textContent = session.title;
+          sessionTitleSpan.addEventListener('click', () => loadChatHistory(session.chat_id, session.title));
+          sessionItem.appendChild(sessionTitleSpan);
+
+          const deleteIcon = document.createElement('i');
+          deleteIcon.classList.add('fas', 'fa-trash-alt');
+          deleteIcon.style.marginLeft = 'auto';
+          deleteIcon.style.cursor = 'pointer';
+          deleteIcon.style.color = '#e74c3c';
+          deleteIcon.title = 'Delete Chat';
+          deleteIcon.addEventListener('click', (event) => {
+            event.stopPropagation(); // Prevent loading chat history when clicking delete
+            deleteChatSession(session.chat_id, session.title);
+          });
+          sessionItem.appendChild(deleteIcon);
+
+          chatSessionsContainer.appendChild(sessionItem);
+        });
+      } catch (error) {
+        console.error('Error fetching chat sessions:', error);
+      }
+    };
+
+    const loadChatHistory = async (chatId, title) => {
+      // This function is a placeholder as chat history is not displayed on this page
+      // It's here to prevent errors from the click listener on chat session items.
+      console.log(`Loading chat history for chat ID: ${chatId} with title: ${title}`);
+      window.location.href = `/?chat_id=${chatId}&title=${encodeURIComponent(title)}`; // Redirect to chat page
+    };
+
+    const deleteChatSession = async (chatId, title) => {
+        if (confirm(`Are you sure you want to delete the chat "${title}"?`)) {
+            try {
+                const response = await fetch(`/chat/${chatId}?username=${loggedInUser}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    console.log('Chat deleted:', data.message);
+                    fetchChatSessions(); // Refresh chat sessions list
+                } else {
+                    console.error('Error deleting chat:', data.message);
+                    alert('Failed to delete chat: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error deleting chat:', error);
+                alert('An error occurred while deleting chat.');
+            }
+        }
+    };
+
+    newChatButton.addEventListener('click', async () => {
+      try {
+        const response = await fetch('/chat/new', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: loggedInUser }) // Pass username
+        });
+        const data = await response.json();
+        if (response.ok) {
+          currentChatId = data.chat_id;
+          window.location.href = `/?chat_id=${currentChatId}&title=${encodeURIComponent('New Chat')}`; // Redirect to new chat
+        } else {
+          console.error('Error creating new chat:', data.message);
+        }
+      } catch (error) {
+        console.error('Error creating new chat:', error);
+      }
+    });
+
+    // Initial fetch and display when the page loads
+    fetchAndDisplayAgents();
+    if (loggedInUser) { // Only fetch chat sessions if user is logged in
+        fetchChatSessions();
+    }
+  </script>
+</body>
+</html>

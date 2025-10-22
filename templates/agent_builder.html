@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agent Builder</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agent Builder</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <style>
+    /* Add any specific styles for agent_builder.html here if absolutely necessary,
+       but prefer to keep general layout in style.css */
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <img src="/assets/logo.png" alt="Logo" class="logo">
+        <span class="app-name">EduSynapse.AI</span>
+      </div>
+      <ul class="menu">
+        <li class="menu-item" id="chat-menu-item" onclick="window.location.href='/'">
+          <i class="fas fa-comment-dots menu-icon"></i>
+          <span>Chat</span>
+        </li>
+        <li class="menu-item active" id="agents-menu-item" onclick="window.location.href='/agents-overview'">
+          <i class="fas fa-robot menu-icon"></i>
+          <span>Agents</span>
+        </li>
+        <li class="menu-item" id="login-menu-item" onclick="window.location.href='/login'">
+          <i class="fas fa-sign-in-alt menu-icon"></i>
+          <span>Login</span>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <span id="logged-in-username"></span>
+          <button id="logout-button" class="logout-button">Logout</button>
+        </div>
+      </div>
+    </div>
+    <div class="main-content">
+      <h1>Agent Builder</h1>
+      <div class="content-columns" id="agent-tools-content">
+        <div class="left-column">
+          <div class="agent-config-section" id="agent-creation-section">
+            <h2>Agent Configuration</h2>
+            <div class="form-group">
+              <label for="agent-name">Agent Name</label>
+              <input type="text" id="agent-name" name="agent_name" value="Untitled Agent" required />
+            </div>
+          <div class="form-group">
+            <label for="personality">Personality</label>
+            <textarea id="personality" name="personality" rows="4" required onclick="openPersonalityEditor()"
+              readonly style="background:#f9f9f9; cursor:pointer;">You are a helpful assistant.</textarea>
+          </div>
+          <div class="form-group">
+            <label for="agent-type">Agent Type</label>
+            <input type="text" id="agent-type" value="Agent v2" disabled />
+          </div>
+            <div class="form-group">
+              <label for="ai-model">AI Model</label>
+              <select id="ai-model" disabled>
+                <option>Gemini 1.5 Flash</option>
+                <!-- Other AI models would go here -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="knowledge-base">Knowledge Base</label>
+              <textarea id="knowledge-base" rows="4" disabled>All resources included</textarea>
+            </div>
+            <button class="save-button" type="submit">Save Agent</button>
+          </div>
+        </div>
+        <div class="right-column">
+          <!-- Personality Editor Panel (moved to right column) -->
+          <div id="personality-editor-panel" class="agent-config-section" style="display:none;">
+            <h2>Edit Personality Prompt</h2>
+            <textarea id="personality-editor-textarea" rows="8"></textarea>
+            <button type="button" onclick="savePersonality()">Save</button>
+            <button type="button" onclick="closePersonalityEditor()">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function openPersonalityEditor() {
+      const mainTextarea = document.getElementById('personality');
+      const editorPanel = document.getElementById('personality-editor-panel');
+      const editorTextarea = document.getElementById('personality-editor-textarea');
+      editorTextarea.value = mainTextarea.value;
+      editorPanel.style.display = 'block'; // Changed to block for static display
+    }
+
+    function savePersonality() {
+      const mainTextarea = document.getElementById('personality');
+      const editorTextarea = document.getElementById('personality-editor-textarea');
+      mainTextarea.value = editorTextarea.value;
+      closePersonalityEditor();
+    }
+
+    function closePersonalityEditor() {
+      document.getElementById('personality-editor-panel').style.display = 'none';
+    }
+
+    let loggedInUser = localStorage.getItem('loggedInUser'); // Retrieve username
+
+    // Redirect to login if not logged in
+    if (!loggedInUser) {
+        window.location.href = '/login';
+    } else {
+        // Hide login menu item if user is logged in
+        document.getElementById('login-menu-item').style.display = 'none';
+        document.getElementById('logged-in-username').textContent = `Logged in as: ${loggedInUser}`;
+    }
+
+    document.getElementById('logout-button').addEventListener('click', () => {
+        localStorage.removeItem('loggedInUser');
+        window.location.href = '/login';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat with Agent</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <h2>Chat with <span id="current-agent-name">{{ agent_name }}</span></h2>
+  <div id="model-selection">
+    <label for="model-select">Select Model:</label>
+    <select id="model-select" onchange="updateModel()">
+      <!-- Options will be populated by JavaScript -->
+    </select>
+  </div>
+  <div id="chat-box" style="border:1px solid #ccc; height:300px; overflow-y:auto; padding:10px;"></div>
+  <input type="text" id="message" placeholder="Type your message..." />
+  <button onclick="sendMessage()">Send</button>
+
+  <script>
+    let currentModel = "gemini-2.0-flash-001"; // Default model
+
+    async function fetchModels() {
+      try {
+        const response = await fetch('/get_models');
+        const data = await response.json();
+        const modelSelect = document.getElementById('model-select');
+        modelSelect.innerHTML = ''; // Clear existing options
+        data.models.forEach(model => {
+          const option = document.createElement('option');
+          option.value = model;
+          option.textContent = model;
+          modelSelect.appendChild(option);
+        });
+        modelSelect.value = currentModel; // Set initial selection
+      } catch (error) {
+        console.error('Error fetching models:', error);
+      }
+    }
+
+    function updateModel() {
+      currentModel = document.getElementById('model-select').value;
+    }
+
+    async function sendMessage() {
+      let input = document.getElementById("message");
+      let msg = input.value;
+      if (msg.trim() === "") return;
+
+      let chatBox = document.getElementById("chat-box");
+      chatBox.innerHTML += `<p><b>You:</b> ${msg}</p>`;
+      input.value = "";
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ text: msg, model_name: currentModel })
+        });
+        const data = await response.json();
+        chatBox.innerHTML += `<p><b>Agent:</b> ${data.response}</p>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (error) {
+        console.error('Error sending message:', error);
+        chatBox.innerHTML += `<p style="color: red;"><b>Error:</b> Could not get response from agent.</p>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    // Fetch models when the page loads
+    fetchModels();
+  </script>
+</body>
+</html>

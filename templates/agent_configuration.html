@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agent Configuration</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <style>
+    /* Add any specific styles for agent_configuration.html here if absolutely necessary,
+       but prefer to keep general layout in style.css */
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <img src="/assets/logo.png" alt="Logo" class="logo">
+        <span class="app-name">EduSynapse.AI</span>
+      </div>
+      <ul class="menu">
+        <li class="menu-item" id="chat-menu-item" onclick="window.location.href='/'">
+          <i class="fas fa-comment-dots menu-icon"></i>
+          <span>Chat</span>
+        </li>
+        <li class="menu-item active" id="agents-menu-item" onclick="window.location.href='/agents-overview'">
+          <i class="fas fa-robot menu-icon"></i>
+          <span>Agents</span>
+        </li>
+        <li class="menu-item" id="login-menu-item" onclick="window.location.href='/login'">
+          <i class="fas fa-sign-in-alt menu-icon"></i>
+          <span>Login</span>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <span id="logged-in-username"></span>
+          <button id="logout-button" class="logout-button">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="header">
+        <div class="back-arrow" onclick="window.location.href='/agents-overview' + window.location.search"><i class="fas fa-arrow-left"></i></div>
+        <h2 id="main-title" contenteditable="false">Agent Builder</h2>
+        <i id="edit-chat-title-icon" class="fas fa-edit" style="display: none; margin-left: 10px; cursor: pointer;"></i>
+        <i id="save-chat-title-icon" class="fas fa-save" style="display: none; margin-left: 10px; cursor: pointer;"></i>
+        <div class="icons-container">
+          <!-- Chat icon removed, replaced by sidebar navigation -->
+        </div>
+      </div>
+
+      <!-- Content for Agent Builder and Tools -->
+      <div class="content-columns" id="agent-tools-content">
+        <div class="left-column">
+          <div class="agent-config-section" id="agent-creation-section">
+            <h2>Agent Configuration</h2>
+            <div class="form-group">
+              <label for="agent-name">Agent Name</label>
+              <input type="text" id="agent-name" placeholder="My Custom Agent" value="Untitled Agent" />
+            </div>
+            <div class="form-group">
+              <label for="personality">Personality</label>
+              <textarea id="personality" placeholder="You are a helpful assistant." onclick="openPersonalityEditor()" readonly style="background:#f9f9f9; cursor:pointer;"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="agent-type">Agent Type</label>
+              <input type="text" id="agent-type" placeholder="Agent v2" disabled />
+            </div>
+            <div class="form-group">
+              <label for="ai-model">AI Model</label>
+              <select id="ai-model"> <!-- Removed disabled attribute -->
+                <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+                <option value="gemma-7b-it">Gemma 7b IT</option>
+                <option value="llama3-70b-8192">Llama3 70b 8192</option>
+                <option value="llama3-8b-8192">Llama3 8b 8192</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="knowledge-base">Knowledge Base</label>
+              <textarea id="knowledge-base" placeholder="All resources included" disabled></textarea>
+            </div>
+            <button class="save-button" id="save-agent-button" type="submit">Save Agent</button>
+            <div id="save-message" style="color: green; margin-top: 10px; text-align: right;"></div>
+          </div>
+        </div>
+        <div class="right-column">
+          <!-- Personality Editor Panel (moved to right column) -->
+          <div id="personality-editor-panel" class="agent-config-section" style="display:none;">
+            <h2>Edit Personality Prompt</h2>
+            <textarea id="personality-editor-textarea" rows="8"></textarea>
+            <button type="button" onclick="savePersonality()">Save</button>
+            <button type="button" onclick="closePersonalityEditor()">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openPersonalityEditor() {
+      const mainTextarea = document.getElementById('personality');
+      const editorPanel = document.getElementById('personality-editor-panel');
+      const editorTextarea = document.getElementById('personality-editor-textarea');
+
+      editorTextarea.value = mainTextarea.value;
+      editorPanel.style.display = 'block'; // Changed to block for static display
+    }
+
+    function savePersonality() {
+      const mainTextarea = document.getElementById('personality');
+      const editorTextarea = document.getElementById('personality-editor-textarea');
+      mainTextarea.value = editorTextarea.value;
+      closePersonalityEditor();
+    }
+
+    function closePersonalityEditor() {
+      document.getElementById('personality-editor-panel').style.display = 'none';
+    }
+
+    const agentToolsContent = document.getElementById('agent-tools-content');
+    const personalityTextarea = document.getElementById('personality'); // Original personality textarea
+    const chatMenuItem = document.getElementById('chat-menu-item');
+    const agentsMenuItem = document.getElementById('agents-menu-item');
+    const mainTitle = document.getElementById('main-title');
+    const agentNameInput = document.getElementById('agent-name');
+    const aiModelSelect = document.getElementById('ai-model');
+    const saveAgentButton = document.getElementById('save-agent-button');
+    const saveMessageDiv = document.getElementById('save-message');
+
+    let editingAgentId = null; // To store the ID of the agent being edited
+    let editingAgentName = null; // To store the name of the agent being edited
+
+    // Function to parse URL query parameters
+    const getQueryParams = () => {
+      const params = {};
+      window.location.search.substring(1).split('&').forEach(param => {
+        const parts = param.split('=');
+        if (parts[0]) {
+          params[decodeURIComponent(parts[0])] = decodeURIComponent(parts[1] || '');
+        }
+      });
+      return params;
+    };
+
+    // Pre-fill form if editing an agent
+    const queryParams = getQueryParams();
+    if (queryParams.agent_id) {
+      editingAgentId = parseInt(queryParams.agent_id);
+      editingAgentName = queryParams.agent_name; // Keep name for display
+      agentNameInput.value = queryParams.agent_name;
+      personalityTextarea.value = queryParams.personality || '';
+      if (queryParams.model_name && aiModelSelect.querySelector(`option[value="${queryParams.model_name}"]`)) {
+        aiModelSelect.value = queryParams.model_name;
+      }
+      mainTitle.textContent = `Edit Agent: ${editingAgentName}`;
+      // Show the back arrow
+      document.querySelector('.back-arrow').style.display = 'block';
+    } else {
+      mainTitle.textContent = 'Agent Builder';
+      document.querySelector('.back-arrow').style.display = 'none';
+    }
+
+    const showSaveMessage = (message, isError = false) => {
+      saveMessageDiv.textContent = message;
+      saveMessageDiv.style.color = isError ? 'red' : 'green';
+      setTimeout(() => {
+        saveMessageDiv.textContent = '';
+      }, 3000); // Clear message after 3 seconds
+    };
+
+      const saveAgent = async () => {
+        const agentName = agentNameInput.value;
+        const personality = personalityTextarea.value;
+        const selectedModel = aiModelSelect.value; // Get the selected model
+
+        if (!agentName || !personality) {
+          showSaveMessage('Agent name and personality are required.', true);
+          return;
+        }
+
+        try {
+          const method = editingAgentId ? 'PUT' : 'POST';
+          const url = editingAgentId ? `/agents/${editingAgentId}` : '/agents';
+
+          const bodyData = {
+            agent_name: agentName,
+            personality: personality,
+            model_name: selectedModel // Include the selected model
+          };
+          if (editingAgentId) {
+            bodyData.agent_id = editingAgentId; // Include agent_id for PUT requests
+          }
+
+          const response = await fetch(url, {
+            method: method,
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(bodyData)
+          });
+        const data = await response.json();
+        if (response.ok) {
+          showSaveMessage(data.message);
+          // Redirect to agents overview after successful save/update
+          setTimeout(() => {
+            window.location.href = '/agents-overview';
+          }, 1500); // Give user time to read message
+        } else {
+          showSaveMessage('Error saving agent.', true);
+        }
+      } catch (error) {
+        console.error('Error saving agent:', error);
+        showSaveMessage('An error occurred while saving the agent.', true);
+      }
+    };
+
+    saveAgentButton.addEventListener('click', saveAgent);
+
+    // Sidebar navigation logic
+    const setActiveMenuItem = (activeItem) => {
+      document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      activeItem.classList.add('active');
+    };
+
+    chatMenuItem.addEventListener('click', () => {
+      window.location.href = '/'; // Assuming '/' is the chat page
+    });
+
+    agentsMenuItem.addEventListener('click', () => {
+      window.location.href = '/agents-overview'; // Navigate to the agents overview page
+    });
+
+    // Set initial active state for agents menu item
+    setActiveMenuItem(agentsMenuItem);
+
+    let loggedInUser = localStorage.getItem('loggedInUser'); // Retrieve username
+
+    // Redirect to login if not logged in
+    if (!loggedInUser) {
+        window.location.href = '/login';
+    } else {
+        // Hide login menu item if user is logged in
+        document.getElementById('login-menu-item').style.display = 'none';
+        document.getElementById('logged-in-username').textContent = `Logged in as: ${loggedInUser}`;
+    }
+
+    document.getElementById('logout-button').addEventListener('click', () => {
+        localStorage.removeItem('loggedInUser');
+        window.location.href = '/login';
+    });
+
+    // Initial fetch of models when the page loads
+    fetchModels();
+  </script>
+</body>
+</html>
